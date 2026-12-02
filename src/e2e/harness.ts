@@ -2,6 +2,7 @@
 import { screenPathD } from '../device/iphone16';
 import { drawPhone } from '../render/phone';
 import { renderSlide } from '../render/render';
+import { renderFiles } from '../export/export';
 import { ensureFonts } from '../render/fonts';
 import { dominantColor } from '../render/color';
 import { defaultBrand, newCarousel, newSlide, FORMAT_SIZE, type Format, type Template, type Carousel } from '../model/defaults';
@@ -33,6 +34,13 @@ function sample(w: number, h: number, hue = 225): HTMLCanvasElement {
 }
 
 const api = {
+  async exportOne(): Promise<{ type: string; w: number; h: number; name: string }> {
+    const c = sampleCarousel('campo', '9:16');
+    const assets = { screenshots: new Map<string, any>([['shot', sampleScreenshot()], ['land', sampleScreenshot(2556, 1179)]]) };
+    const [f] = await renderFiles(c, defaultBrand(), assets);
+    const bmp = await createImageBitmap(f);
+    return { type: f.type, w: bmp.width, h: bmp.height, name: f.name };
+  },
   async renderAll(): Promise<void> {
     await ensureFonts();
     const icon = sampleIcon();
