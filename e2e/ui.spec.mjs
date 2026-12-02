@@ -64,3 +64,59 @@ export async function ejemploEnIphone({ page, base }) {
   await page.getByRole('button', { name: 'Carruseles' }).click();
   await page.screenshot({ path: 'e2e/__shots__/ui-inicio-iphone.png' });
 }
+
+export async function exportarEnIphoneEnDosPasos({ page, base }) {
+  // simula iPhone: pantalla táctil + navigator.share disponible
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'matchMedia', { value: (q) => ({ matches: q.includes('coarse'), addEventListener() {}, removeEventListener() {} }) });
+    window.__shared = null;
+    navigator.canShare = () => true;
+    navigator.share = async (d) => {
+      if (!navigator.userActivation?.isActive) throw new DOMException('sin gesto', 'NotAllowedError');
+      window.__shared = d.files.map((f) => f.name);
+    };
+  });
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.goto(base);
+  await page.getByRole('button', { name: 'Probar con un ejemplo' }).click();
+  await page.waitForSelector('canvas.preview');
+  await page.getByRole('button', { name: 'Exportar' }).click();
+  await page.getByRole('button', { name: /Guardar en Fotos/ }).click();
+  await page.waitForFunction(() => window.__shared);
+  const names = await page.evaluate(() => window.__shared);
+  if (names.join() !== '001-tiempo-01.png,001-tiempo-02.png') throw new Error('compartido: ' + names);
+}
+
+export async function guardaAlSalir({ page, base }) {
+  await page.goto(base);
+  await page.getByRole('button', { name: 'Probar con un ejemplo' }).click();
+  await page.waitForSelector('canvas.preview');
+  await page.waitForTimeout(500);
+  await page.locator('#f-cover').fill('Cambio de último segundo');
+  await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForTimeout(150); // menos que el debounce de 350 ms
+  await page.goto('about:blank');
+  await page.goto(base);
+  await page.getByRole('button', { name: 'Abrir Tiempo' }).click();
+  await page.waitForSelector('canvas.preview');
+  const v = await page.locator('#f-cover').inputValue();
+  if (v !== 'Cambio de último segundo') throw new Error('no se guardó: ' + v);
+}
+
+export async function inicioCargaSoloLaPortada({ page, base }) {
+  await page.goto(base);
+  await page.getByRole('button', { name: 'Probar con un ejemplo' }).click();
+  await page.waitForSelector('canvas.preview');
+  await page.waitForTimeout(500);
+  await page.addInitScript(() => {
+    window.__decodes = 0;
+    const orig = window.createImageBitmap;
+    window.createImageBitmap = (...a) => { window.__decodes++; return orig.apply(window, a); };
+  });
+  await page.goto('about:blank');
+  await page.goto(base);
+  await page.getByRole('button', { name: 'Abrir Tiempo' }).waitFor();
+  await page.waitForTimeout(800);
+  const n = await page.evaluate(() => window.__decodes);
+  if (n !== 2) throw new Error(`Inicio decodificó ${n} imágenes (esperado 2: ícono + portada)`);
+}

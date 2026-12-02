@@ -33,34 +33,23 @@ export function download(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-const isTouch = () => matchMedia('(pointer: coarse)').matches;
+export const isTouch = () => matchMedia('(pointer: coarse)').matches;
+export const canShareFiles = (files: File[]) => !!navigator.canShare?.({ files });
 
-export type ExportResult = 'shared' | 'zip' | 'cancelled' | 'opened';
+/** Debe llamarse directo desde un toque (Safari exige el gesto del usuario). */
+export async function shareFiles(files: File[]): Promise<'shared' | 'cancelled' | 'failed'> {
+  try {
+    await navigator.share({ files });
+    return 'shared';
+  } catch (e) {
+    return (e as DOMException).name === 'AbortError' ? 'cancelled' : 'failed';
+  }
+}
 
-/**
- * iPhone/Android: hoja de compartir (→ "Guardar imágenes" manda a Fotos).
- * Escritorio: .zip con todos los PNG.
- */
-export async function exportAll(c: Carousel, brand: Brand, assets: Assets): Promise<ExportResult> {
-  const files = await renderFiles(c, brand, assets);
-  if (isTouch() && navigator.canShare?.({ files })) {
-    try {
-      await navigator.share({ files });
-      return 'shared';
-    } catch (e) {
-      if ((e as DOMException).name === 'AbortError') return 'cancelled';
-      // si falla, cae al siguiente método
-    }
-  }
-  if (isTouch()) {
-    // sin hoja de compartir: abrir cada imagen para guardarla con pulsación larga
-    for (const f of files) window.open(URL.createObjectURL(f), '_blank');
-    return 'opened';
-  }
+export async function downloadZip(c: Carousel, files: File[]) {
   const entries: Record<string, Uint8Array> = {};
   for (const f of files) entries[f.name] = new Uint8Array(await f.arrayBuffer());
   const zip = zipSync(entries, { level: 0 });
   const n = String(c.number).padStart(3, '0');
   download(new Blob([zip as BlobPart], { type: 'application/zip' }), `${n}-${slug(c.app.name) || 'app'}.zip`);
-  return 'zip';
 }

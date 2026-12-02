@@ -15,9 +15,19 @@ export function App() {
   const [view, setView] = useState<View>({ name: 'home' });
   const [settings, setSettings] = useState(false);
   const saveTimer = useRef<number | undefined>(undefined);
+  const pending = useRef<Carousel | null>(null);
 
   useEffect(() => {
     Promise.all([db.loadBrand(), db.listCarousels()]).then(([b, l]) => { setBrand(b); setList(l); });
+    // al cambiar de app o cerrar, guardar ya lo pendiente (en iOS no hay aviso previo)
+    const save = () => {
+      clearTimeout(saveTimer.current);
+      if (pending.current) { db.saveCarousel(pending.current, false); pending.current = null; }
+    };
+    const onVisibility = () => { if (document.visibilityState === 'hidden') save(); };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', save);
+    return () => { document.removeEventListener('visibilitychange', onVisibility); window.removeEventListener('pagehide', save); };
   }, []);
 
   const updateBrand = (b: Brand) => { setBrand(b); db.saveBrand(b); };
@@ -29,7 +39,8 @@ export function App() {
     const next = { ...c, updatedAt: Date.now() };
     upsert(next);
     clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => db.saveCarousel(next, false), 350);
+    pending.current = next;
+    saveTimer.current = window.setTimeout(() => { db.saveCarousel(next, false); pending.current = null; }, 350);
   };
 
   const create = async (r: NewResult, tweak?: (c: Carousel) => void) => {

@@ -2,7 +2,7 @@ import { useRef, useState } from 'preact/hooks';
 import { MAX_ANNOTATIONS, MAX_SLIDES, type Brand, type Carousel, type Slide } from '../model/defaults';
 import { newSlide } from '../model/defaults';
 import { putBlob } from '../storage/db';
-import { exportAll, type ExportResult } from '../export/export';
+import { canShareFiles, downloadZip, isTouch, renderFiles, shareFiles } from '../export/export';
 import { IPHONE16 } from '../device/iphone16';
 import type { RenderResult } from '../render/render';
 import { SlideCanvas } from './SlideCanvas';
@@ -17,12 +17,6 @@ type Tab = 'texto' | 'estilo' | 'app';
 
 interface Props { c: Carousel; brand: Brand; onChange(c: Carousel): void; onBack(): void; onDelete(): void }
 
-const EXPORT_MSG: Record<ExportResult, string> = {
-  shared: 'Listo. Si elegiste "Guardar imágenes", ya están en Fotos.',
-  zip: 'Descargado el .zip con las imágenes.',
-  cancelled: 'Exportación cancelada.',
-  opened: 'Se abrieron las imágenes: mantén presionada cada una para guardarla.',
-};
 
 export function Editor({ c, brand, onChange, onBack, onDelete }: Props) {
   const assets = useAssets(c);
@@ -33,6 +27,7 @@ export function Editor({ c, brand, onChange, onBack, onDelete }: Props) {
   const [status, setStatus] = useState<string>('');
   const [busy, setBusy] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
+  const [ready, setReady] = useState<{ files: File[]; urls: string[]; share: boolean } | null>(null);
   const addRef = useRef<HTMLInputElement>(null);
   const placementRef = useRef<RenderResult['placement']>(undefined);
 
@@ -91,11 +86,27 @@ export function Editor({ c, brand, onChange, onBack, onDelete }: Props) {
     setBusy(true);
     setStatus('Generando imágenes…');
     try {
-      setStatus(EXPORT_MSG[await exportAll(c, brand, assets)]);
+      const files = await renderFiles(c, brand, assets);
+      if (isTouch()) {
+        // paso 2 con un toque nuevo: Safari solo deja compartir justo después de tocar
+        setReady({ files, urls: files.map((f) => URL.createObjectURL(f)), share: canShareFiles(files) });
+        setStatus('');
+      } else {
+        await downloadZip(c, files);
+        setStatus('Descargado el .zip con las imágenes.');
+      }
     } catch (e) {
       setStatus('No se pudieron generar las imágenes: ' + (e as Error).message);
     }
     setBusy(false);
+  };
+
+  const closeReady = () => { ready?.urls.forEach((u) => URL.revokeObjectURL(u)); setReady(null); };
+  const doShare = async () => {
+    if (!ready) return;
+    const r = await shareFiles(ready.files);
+    if (r === 'shared') { closeReady(); setStatus('Listo. Si elegiste "Guardar imágenes", ya están en Fotos.'); }
+    else if (r === 'failed') setReady({ ...ready, share: false });
   };
 
   const warnings: string[] = [];
@@ -113,7 +124,7 @@ export function Editor({ c, brand, onChange, onBack, onDelete }: Props) {
           <strong>{c.app.name || 'Sin nombre'}</strong>
           <span class="muted small">Nº {String(c.number).padStart(3, '0')}</span>
         </div>
-        <button class="btn primary" onClick={doExport} disabled={busy}><IconShare /> <span class="hide-sm">Exportar</span></button>
+        <button class="btn primary" onClick={doExport} disabled={busy} aria-label="Exportar"><IconShare /> <span class="hide-sm">Exportar</span></button>
       </header>
 
       <div class="editor-body">
@@ -175,6 +186,26 @@ export function Editor({ c, brand, onChange, onBack, onDelete }: Props) {
           </div>
         </section>
       </div>
+
+      {ready && (
+        <div class="sheet-backdrop" onClick={closeReady}>
+          <div class="sheet" onClick={(e) => e.stopPropagation()}>
+            <h2>{ready.files.length} {ready.files.length === 1 ? 'imagen lista' : 'imágenes listas'}</h2>
+            {ready.share ? (
+              <>
+                <p class="muted small">En el menú que se abre, elige "Guardar imágenes" para mandarlas a Fotos en orden.</p>
+                <button class="btn primary big" onClick={doShare}><IconShare /> Guardar en Fotos o compartir</button>
+              </>
+            ) : (
+              <p class="muted small">Mantén presionada cada imagen y elige "Guardar en Fotos".</p>
+            )}
+            <div class="ready-grid">
+              {ready.urls.map((u, k) => <img src={u} alt={ready.files[k].name} />)}
+            </div>
+            <button class="btn ghost" onClick={closeReady}>Cerrar</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

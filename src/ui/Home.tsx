@@ -47,7 +47,7 @@ export function Home(p: Props) {
 }
 
 function Card({ c, brand, onOpen, onDuplicate, onDelete }: { c: Carousel } & Props) {
-  const assets = useAssets(c);
+  const assets = useAssets(c, { coverOnly: true });
   const [confirm, setConfirm] = useState(false);
   const date = new Date(c.updatedAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
   return (

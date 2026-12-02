@@ -30,4 +30,10 @@ tags: [mock, adr]
 - En la portada, la "frase" es el campo título de la slide 0; el nombre de la app va en grande.
 - Ficha: la portada muestra valoración y precio dentro de la ficha (no como pastillas).
 - Móvil: panel debajo de una vista previa fija (no hoja inferior).
-- Exportar: hoja de compartir solo en pantallas táctiles; en escritorio, .zip.
+- Exportar en iPhone en **dos pasos** (generar → "Guardar en Fotos"): Safari solo permite compartir justo después de un toque, y generar 5 PNG tarda más que eso. En escritorio, .zip directo.
+- Inicio carga solo la portada de cada carrusel, reducida a 360 px, para no agotar la memoria de Safari.
+- Guardado automático con 350 ms de retraso, más guardado inmediato al ocultar la app.
+
+## Pendientes conocidos
+- Las anotaciones no se dibujan si la captura es horizontal (Ficha), y la UI no avisa.
+- La caché de imágenes del editor no se vacía hasta recargar.
