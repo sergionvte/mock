@@ -19,7 +19,8 @@ for (const f of (await readdir('e2e')).filter((f) => f.endsWith('.spec.mjs')).so
   if (only && !f.includes(only)) continue;
   const mod = await import(`./${f}`);
   for (const [name, fn] of Object.entries(mod)) {
-    const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
+    const context = await browser.newContext({ viewport: { width: 1400, height: 1000 }, acceptDownloads: true });
+    const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -31,7 +32,7 @@ for (const f of (await readdir('e2e')).filter((f) => f.endsWith('.spec.mjs')).so
       failed++;
       console.log(`✗ ${f} › ${name}\n   ${e.message}`);
     }
-    await page.close();
+    await context.close();
   }
 }
 await browser.close();

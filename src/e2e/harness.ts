@@ -6,7 +6,7 @@ import { renderFiles } from '../export/export';
 import { ensureFonts } from '../render/fonts';
 import { dominantColor } from '../render/color';
 import { defaultBrand, newCarousel, newSlide, FORMAT_SIZE, type Format, type Template, type Carousel } from '../model/defaults';
-import { sampleScreenshot, sampleIcon } from './sample';
+import { sampleScreenshot, sampleIcon } from '../demo/sample';
 
 export function sampleCarousel(template: Template, format: Format): Carousel {
   const { carousel: c } = newCarousel({ ...defaultBrand(), nextNumber: 14 }, { template, format, frameColor: template === 'campo' ? 'ultramarine' : 'black' });

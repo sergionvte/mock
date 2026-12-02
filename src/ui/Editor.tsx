@@ -1,0 +1,180 @@
+import { useRef, useState } from 'preact/hooks';
+import { MAX_ANNOTATIONS, MAX_SLIDES, type Brand, type Carousel, type Slide } from '../model/defaults';
+import { newSlide } from '../model/defaults';
+import { putBlob } from '../storage/db';
+import { exportAll, type ExportResult } from '../export/export';
+import { IPHONE16 } from '../device/iphone16';
+import type { RenderResult } from '../render/render';
+import { SlideCanvas } from './SlideCanvas';
+import { useAssets } from './useAssets';
+import { TextPanel } from './panels/TextPanel';
+import { StylePanel } from './panels/StylePanel';
+import { AppPanel } from './panels/AppPanel';
+import { IconBack, IconLeft, IconPlus, IconRight, IconShare, IconTrash, IconWarn } from './icons';
+
+export type Placing = null | 'annotation' | 'arrow' | 'circle';
+type Tab = 'texto' | 'estilo' | 'app';
+
+interface Props { c: Carousel; brand: Brand; onChange(c: Carousel): void; onBack(): void; onDelete(): void }
+
+const EXPORT_MSG: Record<ExportResult, string> = {
+  shared: 'Listo. Si elegiste "Guardar imágenes", ya están en Fotos.',
+  zip: 'Descargado el .zip con las imágenes.',
+  cancelled: 'Exportación cancelada.',
+  opened: 'Se abrieron las imágenes: mantén presionada cada una para guardarla.',
+};
+
+export function Editor({ c, brand, onChange, onBack, onDelete }: Props) {
+  const assets = useAssets(c);
+  const [sel, setSel] = useState(0);
+  const [tab, setTab] = useState<Tab>('texto');
+  const [placing, setPlacing] = useState<Placing>(null);
+  const [render, setRender] = useState<RenderResult | null>(null);
+  const [status, setStatus] = useState<string>('');
+  const [busy, setBusy] = useState(false);
+  const [confirmDel, setConfirmDel] = useState(false);
+  const addRef = useRef<HTMLInputElement>(null);
+  const placementRef = useRef<RenderResult['placement']>(undefined);
+
+  const i = Math.min(sel, c.slides.length - 1);
+  const slide = c.slides[i];
+
+  const set = (patch: Partial<Carousel>) => onChange({ ...c, ...patch });
+  const setSlide = (patch: Partial<Slide>) => set({ slides: c.slides.map((s, k) => (k === i ? { ...s, ...patch } : s)) });
+
+  const addSlides = async (files: FileList | null) => {
+    if (!files?.length) return;
+    const room = MAX_SLIDES - c.slides.length;
+    const ids = [];
+    for (const f of [...files].filter((f) => f.type.startsWith('image/')).slice(0, room)) ids.push(await putBlob(f));
+    const slides = [...c.slides];
+    // si la slide actual está vacía, la primera captura va ahí
+    if (!slides[i].screenshotId && ids.length) slides[i] = { ...slides[i], screenshotId: ids.shift() };
+    set({ slides: [...slides, ...ids.map((id) => newSlide(id))] });
+    if (files.length > room) setStatus(`Máximo ${MAX_SLIDES} slides: se ignoraron ${files.length - room} capturas.`);
+  };
+
+  const move = (dir: -1 | 1) => {
+    const j = i + dir;
+    if (j < 0 || j >= c.slides.length) return;
+    const s = [...c.slides];
+    [s[i], s[j]] = [s[j], s[i]];
+    set({ slides: s });
+    setSel(j);
+  };
+
+  const removeSlide = () => {
+    if (c.slides.length <= 1) return;
+    set({ slides: c.slides.filter((_, k) => k !== i) });
+    setSel(Math.max(0, i - 1));
+  };
+
+  const onTap = (p: { x: number; y: number }) => {
+    const pl = placementRef.current;
+    if (!placing || !pl) return;
+    const q = pl.toScreen(p);
+    const sw = pl.landscape ? IPHONE16.screen.h : IPHONE16.screen.w;
+    const sh = pl.landscape ? IPHONE16.screen.w : IPHONE16.screen.h;
+    if (q.x < 0 || q.y < 0 || q.x > sw || q.y > sh) { setStatus('Toca dentro de la pantalla del teléfono.'); return; }
+    const pt = { x: Math.round(q.x), y: Math.round(q.y) };
+    if (placing === 'annotation') {
+      setSlide({ annotations: [...slide.annotations, { ...pt, label: '' }].slice(0, MAX_ANNOTATIONS) });
+      setStatus('Anotación agregada: escribe su texto abajo.');
+    } else {
+      setSlide({ badges: [...slide.badges, { kind: placing, ...pt }] });
+      setStatus('');
+    }
+    setPlacing(null);
+  };
+
+  const doExport = async () => {
+    setBusy(true);
+    setStatus('Generando imágenes…');
+    try {
+      setStatus(EXPORT_MSG[await exportAll(c, brand, assets)]);
+    } catch (e) {
+      setStatus('No se pudieron generar las imágenes: ' + (e as Error).message);
+    }
+    setBusy(false);
+  };
+
+  const warnings: string[] = [];
+  if (render?.overflow.length) warnings.push(`No cabe el texto (${render.overflow.join(', ')}): acórtalo.`);
+  if (slide?.screenshotId && render?.placement && !render.placement.exact) warnings.push('Esta captura no mide 1179 × 2556 (iPhone 16): se recortó para llenar la pantalla.');
+  if (!slide?.screenshotId) warnings.push('Esta slide no tiene captura.');
+  if (c.template === 'campo' && slide?.annotations.length) warnings.push('Las anotaciones solo se ven en la plantilla Ficha.');
+  if (c.app.source === 'appstore' && !c.app.iconId && i === 0) warnings.push('Falta el ícono: súbelo en la pestaña App.');
+
+  return (
+    <div class="page editor">
+      <header class="topbar">
+        <button class="btn ghost" onClick={onBack}><IconBack /> Carruseles</button>
+        <div class="topbar-title">
+          <strong>{c.app.name || 'Sin nombre'}</strong>
+          <span class="muted small">Nº {String(c.number).padStart(3, '0')}</span>
+        </div>
+        <button class="btn primary" onClick={doExport} disabled={busy}><IconShare /> <span class="hide-sm">Exportar</span></button>
+      </header>
+
+      <div class="editor-body">
+        <aside class="strip" aria-label="Slides">
+          {c.slides.map((s, k) => (
+            <button key={s.id} class={'thumb' + (k === i ? ' on' : '')} onClick={() => { setSel(k); setPlacing(null); }} aria-label={`Slide ${k + 1}`}>
+              {!assets.loading && <SlideCanvas c={c} brand={brand} index={k} assets={assets} scale={0.16} />}
+              <span class="thumb-n">{k === 0 ? 'Portada' : k + 1}</span>
+            </button>
+          ))}
+          {c.slides.length < MAX_SLIDES && (
+            <button class="thumb add" onClick={() => addRef.current?.click()} aria-label="Agregar slides"><IconPlus /><span class="small">Agregar</span></button>
+          )}
+          <input ref={addRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addSlides((e.target as HTMLInputElement).files); (e.target as HTMLInputElement).value = ''; }} />
+        </aside>
+
+        <section class="stage">
+          <div class={'stage-canvas' + (placing ? ' placing' : '')}>
+            {!assets.loading && slide && (
+              <SlideCanvas c={c} brand={brand} index={i} assets={assets} class="preview"
+                onRender={(r) => { placementRef.current = r.placement; if (JSON.stringify(r.overflow) !== JSON.stringify(render?.overflow) || r.placement?.exact !== render?.placement?.exact) setRender(r); }}
+                onTap={onTap} />
+            )}
+          </div>
+          <div class="stage-tools">
+            <button class="btn ghost icon" onClick={() => move(-1)} disabled={i === 0} aria-label="Mover a la izquierda"><IconLeft /></button>
+            <span class="muted small">{i + 1} / {c.slides.length}</span>
+            <button class="btn ghost icon" onClick={() => move(1)} disabled={i === c.slides.length - 1} aria-label="Mover a la derecha"><IconRight /></button>
+            <button class="btn ghost icon" onClick={removeSlide} disabled={c.slides.length <= 1} aria-label="Quitar esta slide"><IconTrash /></button>
+          </div>
+          {placing && <p class="hint">Toca la captura donde quieres {placing === 'annotation' ? 'la anotación' : placing === 'arrow' ? 'que apunte la flecha' : 'el círculo'}. <button class="link" onClick={() => setPlacing(null)}>Cancelar</button></p>}
+          {(warnings.length > 0 || status) && (
+            <div class="notes" role="status">
+              {warnings.map((w) => <p class="warn small"><IconWarn size={16} /> {w}</p>)}
+              {status && <p class="small">{status}</p>}
+            </div>
+          )}
+        </section>
+
+        <section class="panel">
+          <div class="tabs" role="tablist">
+            {(['texto', 'estilo', 'app'] as Tab[]).map((t) => (
+              <button role="tab" aria-selected={tab === t} class={'tab' + (tab === t ? ' on' : '')} onClick={() => setTab(t)}>
+                {t === 'texto' ? 'Contenido' : t === 'estilo' ? 'Estilo' : 'App'}
+              </button>
+            ))}
+          </div>
+          <div class="panel-body">
+            {tab === 'texto' && slide && <TextPanel c={c} slide={slide} index={i} setSlide={setSlide} placing={placing} setPlacing={setPlacing} />}
+            {tab === 'estilo' && <StylePanel c={c} set={set} iconColor={assets.iconColor ?? null} />}
+            {tab === 'app' && <AppPanel c={c} brand={brand} set={set} />}
+            <div class="danger-zone">
+              {confirmDel ? (
+                <div class="row"><span class="small">¿Borrar este carrusel?</span><button class="btn danger small" onClick={onDelete}>Sí, borrar</button><button class="btn ghost small" onClick={() => setConfirmDel(false)}>No</button></div>
+              ) : (
+                <button class="btn ghost small" onClick={() => setConfirmDel(true)}><IconTrash size={16} /> Borrar carrusel</button>
+              )}
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

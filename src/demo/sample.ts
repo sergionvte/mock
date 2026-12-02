@@ -42,3 +42,6 @@ export function sampleIcon(): HTMLCanvasElement {
   x.beginPath(); x.roundRect(170, 260, 90, 60, 12); x.fill();
   return c;
 }
+
+export const canvasToBlob = (c: HTMLCanvasElement): Promise<Blob> =>
+  new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('toBlob'))), 'image/png'));
