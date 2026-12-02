@@ -12,8 +12,8 @@ tags: [mock, uso]
 4. **Estilo:** Campo o Ficha, formato y color del iPhone.
 5. **Exportar:** en el iPhone → "Guardar imágenes" (van a Fotos en orden); en la compu → .zip.
 
-## Ajustes (engrane)
-@usuario, nombre de la serie, siguiente Nº y país de la App Store.
+## Tu marca
+@usuario, nombre de la serie, siguiente Nº y país de la App Store. Se edita desde el engrane ⚙ en Inicio, desde la línea "serie · @usuario" de Inicio o desde Editor → Estilo → Tu marca → Editar. Mientras el usuario siga siendo `@tu.usuario`, Inicio muestra un aviso para configurarlo.
 
 ## Instalar en el iPhone
 Safari → abrir la app → Compartir → **Agregar a inicio**. Funciona sin conexión, salvo la búsqueda en la App Store.

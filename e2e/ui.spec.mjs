@@ -161,3 +161,22 @@ export async function flechaConTextoYArrastre({ page, base }) {
   await page.waitForTimeout(500);
   if ((await storedCarousel(page)).slides[1].badges.some((b) => b.kind === 'arrow')) throw new Error('no se quitó la flecha');
 }
+
+export async function configurarMarcaDesdeInicioYEditor({ page, base }) {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.goto(base);
+  // aviso en inicio mientras el usuario sea el de ejemplo
+  await page.getByRole('button', { name: 'Configurar mi marca' }).click();
+  await page.locator('#set-handle').fill('@sergio.apps');
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  if (await page.getByRole('button', { name: 'Configurar mi marca' }).count()) throw new Error('el aviso sigue visible');
+  // desde el editor
+  await page.getByRole('button', { name: 'Probar con un ejemplo' }).click();
+  await page.waitForSelector('canvas.preview');
+  await page.getByRole('tab', { name: 'Estilo' }).click();
+  await page.getByText('@sergio.apps').waitFor();
+  await page.getByRole('button', { name: 'Editar marca' }).click();
+  await page.locator('#set-series').fill('Apps que uso');
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await page.getByText('Apps que uso').first().waitFor();
+}

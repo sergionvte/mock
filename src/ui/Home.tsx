@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import type { Brand, Carousel } from '../model/defaults';
+import { defaultBrand, type Brand, type Carousel } from '../model/defaults';
 import { SlideCanvas } from './SlideCanvas';
 import { useAssets } from './useAssets';
 import { IconCopy, IconGear, IconPlus, IconTrash } from './icons';
@@ -23,8 +23,17 @@ export function Home(p: Props) {
         <button class="btn ghost icon" onClick={p.onSettings} aria-label="Ajustes"><IconGear /></button>
       </header>
       <main class="home-main">
+        {p.brand.handle === defaultBrand().handle && (
+          <div class="setup">
+            <div>
+              <strong>Configura tu marca</strong>
+              <p class="muted small">Tu @usuario y el nombre de la serie salen en todas las slides. Ahora dice "{p.brand.handle}".</p>
+            </div>
+            <button class="btn primary" onClick={p.onSettings}>Configurar mi marca</button>
+          </div>
+        )}
         <section class="home-hero">
-          <p class="eyebrow">{p.brand.seriesName} · {p.brand.handle}</p>
+          <button class="eyebrow linkish" onClick={p.onSettings} title="Editar marca">{p.brand.seriesName} · {p.brand.handle}</button>
           <h1>Tus recomendaciones</h1>
           <div class="row">
             <button class="btn primary" onClick={p.onNew}><IconPlus /> Nuevo carrusel</button>

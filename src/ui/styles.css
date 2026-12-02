@@ -107,6 +107,15 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--a
 .card-meta { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
 .card-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 120px; }
 
+/* marca */
+.setup { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 14px 16px; border-radius: var(--radius); background: var(--accent-soft); border: 1px solid var(--accent); }
+.setup > div { min-width: 0; flex: 1 1 220px; display: flex; flex-direction: column; gap: 2px; }
+.linkish { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.linkish:hover { color: var(--accent); }
+.brand-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.brand-text { display: flex; flex-direction: column; min-width: 0; }
+.brand-text strong, .brand-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* nuevo */
 .narrow .flow { max-width: 560px; margin: 0 auto; padding: 28px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px)); }
 .search { display: flex; align-items: center; gap: 10px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }

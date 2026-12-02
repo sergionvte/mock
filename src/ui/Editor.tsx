@@ -15,10 +15,10 @@ import { IconBack, IconLeft, IconPlus, IconRight, IconShare, IconTrash, IconWarn
 export type Placing = null | 'annotation' | 'arrow' | 'circle';
 type Tab = 'texto' | 'estilo' | 'app';
 
-interface Props { c: Carousel; brand: Brand; onChange(c: Carousel): void; onBack(): void; onDelete(): void }
+interface Props { c: Carousel; brand: Brand; onChange(c: Carousel): void; onBack(): void; onDelete(): void; onSettings(): void }
 
 
-export function Editor({ c, brand, onChange, onBack, onDelete }: Props) {
+export function Editor({ c, brand, onChange, onBack, onDelete, onSettings }: Props) {
   const assets = useAssets(c);
   const [sel, setSel] = useState(0);
   const [tab, setTab] = useState<Tab>('texto');
@@ -215,7 +215,7 @@ export function Editor({ c, brand, onChange, onBack, onDelete }: Props) {
           </div>
           <div class="panel-body">
             {tab === 'texto' && slide && <TextPanel c={c} slide={slide} index={i} setSlide={setSlide} placing={placing} setPlacing={setPlacing} />}
-            {tab === 'estilo' && <StylePanel c={c} set={set} iconColor={assets.iconColor ?? null} />}
+            {tab === 'estilo' && <StylePanel c={c} brand={brand} set={set} iconColor={assets.iconColor ?? null} onSettings={onSettings} />}
             {tab === 'app' && <AppPanel c={c} brand={brand} set={set} />}
             <div class="danger-zone">
               {confirmDel ? (
