@@ -64,6 +64,7 @@ export function TextPanel({ c, slide, index, setSlide, placing, setPlacing }: Pr
               + Anotación (toca la captura)
             </button>
           )}
+          {slide.annotations.length > 0 && <small class="muted">Para moverlas, arrástralas en la vista previa.</small>}
         </div>
       )}
 
@@ -78,9 +79,17 @@ export function TextPanel({ c, slide, index, setSlide, placing, setPlacing }: Pr
         {c.template === 'ficha' && index === 0 && (has('rating') || has('price')) && <small class="muted">En la portada de Ficha la valoración y el precio ya salen en la ficha.</small>}
         {(c.app.rating === undefined || !c.app.price) && <small class="muted">Valoración y precio se activan cuando la app tiene esos datos (pestaña App).</small>}
         {marks.length > 0 && (
-          <button class="btn ghost small" onClick={() => setSlide({ badges: slide.badges.filter((b) => b.kind !== 'arrow' && b.kind !== 'circle') })}>
-            Quitar flechas y círculos ({marks.length})
-          </button>
+          <div class="marks">
+            {slide.badges.map((b, k) => (b.kind === 'arrow' || b.kind === 'circle') && (
+              <div class="row" key={k}>
+                <span class="num" aria-hidden="true">{b.kind === 'arrow' ? '↙' : '◯'}</span>
+                <input id={`f-mark-${k}`} value={b.label ?? ''} placeholder={b.kind === 'arrow' ? 'Texto de la flecha (opcional)' : 'Texto del círculo (opcional)'}
+                  onInput={(e) => setSlide({ badges: slide.badges.map((x, j) => (j === k && (x.kind === 'arrow' || x.kind === 'circle') ? { ...x, label: (e.target as HTMLInputElement).value } : x)) })} />
+                <button class="btn ghost icon" aria-label={b.kind === 'arrow' ? 'Quitar flecha' : 'Quitar círculo'} onClick={() => setSlide({ badges: slide.badges.filter((_, j) => j !== k) })}><IconTrash size={16} /></button>
+              </div>
+            ))}
+            <small class="muted">Para moverlos, arrástralos en la vista previa.</small>
+          </div>
         )}
       </div>
     </div>

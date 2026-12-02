@@ -36,7 +36,7 @@ export function drawCampo(s: SlideCtx) {
   if (labels.length) pills(ctx, labels, L.badges, { font: `800 ${L.badges.h * 0.5}px ${FONTS.display}`, fg: th.bg, bg: th.ink, radius: L.badges.h / 2 });
 
   const pl = placePhone(s, { color: hexA(th.ink, 0.28), blur: 90, offsetY: 40 });
-  drawMarks(s, pl, th.ink);
+  drawMarks(s, pl, { ink: th.ink, paper: th.bg, font: (w, z) => `${w >= 700 ? 800 : 500} ${z}px ${FONTS.display}` });
   return pl;
 }
 

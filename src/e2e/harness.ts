@@ -14,9 +14,10 @@ export function sampleCarousel(template: Template, format: Format): Carousel {
   const s0 = newSlide('shot'); s0.title = 'El planner que por fin uso todos los días.'; s0.badges = [{ kind: 'rating' }, { kind: 'price' }];
   const s1 = newSlide('shot'); s1.title = 'Arrastras tareas directo a tu día.'; s1.body = 'Sin cambiar de vista ni abrir el calendario.';
   s1.annotations = [{ x: 700, y: 860, label: 'Bloques de color por tipo de tarea' }, { x: 1020, y: 2190, label: 'Agregar sin salir de la vista' }];
-  s1.badges = [{ kind: 'circle', x: 600, y: 1100 }];
+  s1.badges = [{ kind: 'arrow', x: 600, y: 1100, label: 'Arrastra y suelta' }, { kind: 'circle', x: 1020, y: 2190, label: 'Nueva tarea' }];
   c.slides = [s0, s1, newSlide('land')];
   c.slides[2].title = 'También en horizontal.';
+  c.slides[2].badges = [{ kind: 'arrow', x: 1300, y: 600 }];
   return c;
 }
 

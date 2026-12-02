@@ -28,7 +28,13 @@ En 4:5 y 1:1 la portada pasa a dos columnas. Las cajas están en `src/render/lay
 - Los datos vacíos se ocultan.
 
 ## Elementos
-Valoración y precio (solo si hay dato), flecha y círculo (se colocan tocando la captura). Apagados por defecto.
+- Valoración y precio: solo si hay dato. Apagados por defecto.
+- Flecha y círculo: se colocan tocando la captura, se **arrastran** para moverlos y cada uno puede llevar **texto** (`Mark.label`).
+  - Si hay columna libre junto al teléfono (≥220 px, p. ej. Ficha), el texto va ahí, a la altura libre más cercana al punto, sin pisar títulos ni notas.
+  - Si no, va como etiqueta (pastilla) junto al punto, hacia el lado con más espacio y sin taparlo.
+  - La flecha sale del texto y apunta al punto; sin texto, llega desde el lado con más espacio. El círculo lleva una guía al texto.
+  - Lógica en `src/render/marks.ts` (probada en `tests/marks.test.ts`).
+- Las anotaciones de Ficha también se arrastran.
 
 ## Textos que no caben
 `fitText` reduce el tamaño hasta un mínimo. Si aun así no cabe, el editor muestra un aviso; nunca se recorta en silencio.

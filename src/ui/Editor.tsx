@@ -64,22 +64,63 @@ export function Editor({ c, brand, onChange, onBack, onDelete }: Props) {
     setSel(Math.max(0, i - 1));
   };
 
-  const onTap = (p: { x: number; y: number }) => {
+  const drag = useRef<{ kind: 'mark' | 'ann'; index: number } | null>(null);
+
+  /** Convierte un punto del lienzo a la captura; null si cae fuera de la pantalla */
+  const toShot = (p: { x: number; y: number }, clampInside = false) => {
     const pl = placementRef.current;
-    if (!placing || !pl) return;
+    if (!pl) return null;
     const q = pl.toScreen(p);
     const sw = pl.landscape ? IPHONE16.screen.h : IPHONE16.screen.w;
     const sh = pl.landscape ? IPHONE16.screen.w : IPHONE16.screen.h;
-    if (q.x < 0 || q.y < 0 || q.x > sw || q.y > sh) { setStatus('Toca dentro de la pantalla del teléfono.'); return; }
-    const pt = { x: Math.round(q.x), y: Math.round(q.y) };
+    if (clampInside) return { x: Math.round(Math.max(0, Math.min(sw, q.x))), y: Math.round(Math.max(0, Math.min(sh, q.y))) };
+    if (q.x < 0 || q.y < 0 || q.x > sw || q.y > sh) return null;
+    return { x: Math.round(q.x), y: Math.round(q.y) };
+  };
+
+  const place = (p: { x: number; y: number }) => {
+    const pt = toShot(p);
+    if (!pt) { setStatus('Toca dentro de la pantalla del teléfono.'); return; }
     if (placing === 'annotation') {
       setSlide({ annotations: [...slide.annotations, { ...pt, label: '' }].slice(0, MAX_ANNOTATIONS) });
-      setStatus('Anotación agregada: escribe su texto abajo.');
-    } else {
-      setSlide({ badges: [...slide.badges, { kind: placing, ...pt }] });
-      setStatus('');
+      setStatus('Anotación agregada: escribe su texto abajo. Arrástrala para moverla.');
+    } else if (placing) {
+      setSlide({ badges: [...slide.badges, { kind: placing, ...pt, label: '' }] });
+      setStatus(placing === 'arrow' ? 'Flecha agregada: escribe su texto abajo. Arrástrala para moverla.' : 'Círculo agregado: escribe su texto abajo. Arrástralo para moverlo.');
     }
     setPlacing(null);
+  };
+
+  /** Lo arrastrable más cercano al dedo (flechas, círculos y, en Ficha, anotaciones) */
+  const hitTest = (p: { x: number; y: number; unit: number }) => {
+    const pl = placementRef.current;
+    if (!pl) return null;
+    const radius = 30 * p.unit; // ~30 px de pantalla alrededor del punto
+    let best: { kind: 'mark' | 'ann'; index: number; d: number } | null = null;
+    const consider = (kind: 'mark' | 'ann', index: number, pt: { x: number; y: number }) => {
+      const q = pl.toCanvas(pt);
+      const d = Math.hypot(q.x - p.x, q.y - p.y);
+      if (d <= radius && (!best || d < best.d)) best = { kind, index, d };
+    };
+    slide.badges.forEach((b, k) => { if (b.kind === 'arrow' || b.kind === 'circle') consider('mark', k, b); });
+    if (c.template === 'ficha') slide.annotations.forEach((a, k) => consider('ann', k, a));
+    return best as { kind: 'mark' | 'ann'; index: number } | null;
+  };
+
+  const onPointer = (type: 'down' | 'move' | 'up', p: { x: number; y: number; unit: number }) => {
+    if (type === 'down') {
+      if (placing) { place(p); return true; }
+      drag.current = hitTest(p);
+      return !!drag.current;
+    }
+    if (!drag.current) return false;
+    if (type === 'up') { drag.current = null; return true; }
+    const pt = toShot(p, true);
+    if (!pt) return true;
+    const d = drag.current;
+    if (d.kind === 'mark') setSlide({ badges: slide.badges.map((b, k) => (k === d.index && (b.kind === 'arrow' || b.kind === 'circle') ? { ...b, ...pt } : b)) });
+    else setSlide({ annotations: slide.annotations.map((a, k) => (k === d.index ? { ...a, ...pt } : a)) });
+    return true;
   };
 
   const doExport = async () => {
@@ -146,7 +187,7 @@ export function Editor({ c, brand, onChange, onBack, onDelete }: Props) {
             {!assets.loading && slide && (
               <SlideCanvas c={c} brand={brand} index={i} assets={assets} class="preview"
                 onRender={(r) => { placementRef.current = r.placement; if (JSON.stringify(r.overflow) !== JSON.stringify(render?.overflow) || r.placement?.exact !== render?.placement?.exact) setRender(r); }}
-                onTap={onTap} />
+                onPointer={onPointer} />
             )}
           </div>
           <div class="stage-tools">

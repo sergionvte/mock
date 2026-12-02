@@ -27,6 +27,7 @@ graph TD
   Campo --> Draw[render/draw · text · color · fonts]
   Ficha --> Draw
   Render --> Layout[render/layout]
+  Render --> Marks[render/marks]
   Render --> Phone[render/phone]
   Phone --> Device[device/iphone16]
   App --> DB[storage/db]

@@ -8,7 +8,7 @@ tags: [mock, uso]
 ## Flujo normal (≈2 min)
 1. **Nuevo carrusel** → busca la app (o "llenar a mano").
 2. **Elegir capturas** (1–5; la primera es la portada).
-3. **Contenido:** frase de portada; título y texto de cada slide; anotaciones (Ficha) tocando la captura.
+3. **Contenido:** frase de portada; título y texto de cada slide; anotaciones (Ficha), flechas y círculos tocando la captura. Cada flecha o círculo tiene su campo de texto y su botón para quitarlo; para moverlos, arrástralos en la vista previa.
 4. **Estilo:** Campo o Ficha, formato y color del iPhone.
 5. **Exportar:** en el iPhone → "Guardar imágenes" (van a Fotos en orden); en la compu → .zip.
 

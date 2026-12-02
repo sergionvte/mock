@@ -23,7 +23,8 @@ export interface AppInfo {
 }
 
 export interface Annotation { x: number; y: number; label: string }
-export type Badge = { kind: 'rating' | 'price' } | { kind: 'arrow' | 'circle'; x: number; y: number };
+export type Badge = { kind: 'rating' | 'price' } | Mark;
+export interface Mark { kind: 'arrow' | 'circle'; x: number; y: number; label?: string }
 
 export interface Slide {
   id: string;

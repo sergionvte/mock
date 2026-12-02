@@ -12,10 +12,11 @@ interface Props {
   scale?: number;
   class?: string;
   onRender?: (r: RenderResult) => void;
-  onTap?: (p: { x: number; y: number }) => void;
+  /** Eventos de puntero en coordenadas del lienzo; `unit` = unidades de lienzo por px de pantalla */
+  onPointer?: (type: 'down' | 'move' | 'up', p: { x: number; y: number; unit: number }) => boolean | void;
 }
 
-export function SlideCanvas({ c, brand, index, assets, scale = 1, class: cls, onRender, onTap }: Props) {
+export function SlideCanvas({ c, brand, index, assets, scale = 1, class: cls, onRender, onPointer }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { w, h } = FORMAT_SIZE[c.format];
   useEffect(() => {
@@ -32,10 +33,16 @@ export function SlideCanvas({ c, brand, index, assets, scale = 1, class: cls, on
     });
     return () => { alive = false; };
   });
-  const tap = (e: MouseEvent) => {
-    if (!onTap || !ref.current) return;
+  const ptr = (type: 'down' | 'move' | 'up') => (e: PointerEvent) => {
+    if (!onPointer || !ref.current) return;
     const rect = ref.current.getBoundingClientRect();
-    onTap({ x: ((e.clientX - rect.left) / rect.width) * w, y: ((e.clientY - rect.top) / rect.height) * h });
+    const handled = onPointer(type, {
+      x: ((e.clientX - rect.left) / rect.width) * w,
+      y: ((e.clientY - rect.top) / rect.height) * h,
+      unit: w / rect.width,
+    });
+    if (type === 'down' && handled) ref.current.setPointerCapture(e.pointerId);
+    if (handled) e.preventDefault();
   };
   return (
     <canvas
@@ -43,7 +50,10 @@ export function SlideCanvas({ c, brand, index, assets, scale = 1, class: cls, on
       class={cls}
       width={Math.round(w * scale)}
       height={Math.round(h * scale)}
-      onClick={tap}
+      onPointerDown={ptr('down')}
+      onPointerMove={ptr('move')}
+      onPointerUp={ptr('up')}
+      onPointerCancel={ptr('up')}
       aria-label={`Slide ${index + 1}`}
     />
   );

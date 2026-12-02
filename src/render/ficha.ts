@@ -51,7 +51,7 @@ export function drawFicha(s: SlideCtx) {
     pl = placePhone(s, { color: 'rgba(17,20,24,0.18)', blur: 50, offsetY: 24 }, { x: L.phone.x, w: W - 2 * L.phone.x });
     if (!pl.landscape) annotations(s, pl, accent);
   }
-  drawMarks(s, pl, accent);
+  drawMarks(s, pl, { ink: FICHA.ink, paper: FICHA.bg, font: (w, z) => `${w >= 700 ? 700 : 600} ${z}px ${FONTS.sans}` });
   return pl;
 }
 
@@ -103,6 +103,7 @@ function annotations(s: SlideCtx, pl: NonNullable<ReturnType<typeof placePhone>>
     let top = Math.max(p.y - numSize / 2, prevBottom);
     top = Math.min(top, N.y + N.h - blockH);
     prevBottom = top + blockH + 24;
+    s.occupied.push({ x: N.x - 40, y: top, w: N.w + 40, h: blockH });
     const ly = top + numSize / 2;
     // guía
     ctx.strokeStyle = FICHA.ink;

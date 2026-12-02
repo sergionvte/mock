@@ -120,3 +120,44 @@ export async function inicioCargaSoloLaPortada({ page, base }) {
   const n = await page.evaluate(() => window.__decodes);
   if (n !== 2) throw new Error(`Inicio decodificó ${n} imágenes (esperado 2: ícono + portada)`);
 }
+
+async function storedCarousel(page) {
+  return page.evaluate(() => new Promise((res, rej) => {
+    const r = indexedDB.open('keyval-store');
+    r.onerror = rej;
+    r.onsuccess = () => {
+      const tx = r.result.transaction('keyval', 'readonly').objectStore('keyval').getAll();
+      tx.onsuccess = () => res(tx.result.filter((v) => v && v.slides).sort((a, b) => b.updatedAt - a.updatedAt)[0]);
+    };
+  }));
+}
+
+export async function flechaConTextoYArrastre({ page, base }) {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.goto(base);
+  await page.getByRole('button', { name: 'Probar con un ejemplo' }).click();
+  await page.waitForSelector('canvas.preview');
+  await page.getByRole('button', { name: 'Slide 2' }).first().click();
+  await page.getByRole('button', { name: /Flecha/ }).click();
+  const box = await page.locator('canvas.preview').boundingBox();
+  const from = { x: box.x + box.width * 0.5, y: box.y + box.height * 0.62 };
+  await page.mouse.click(from.x, from.y);
+  const input = page.locator('[id^=f-mark-]').first();
+  await input.fill('Arrastra y suelta');
+  await page.waitForTimeout(500);
+  const before = (await storedCarousel(page)).slides[1].badges.find((b) => b.kind === 'arrow');
+  if (before.label !== 'Arrastra y suelta') throw new Error('sin texto: ' + JSON.stringify(before));
+  // arrastrar desde la punta de la flecha
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x - 30, from.y + 40, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  const after = (await storedCarousel(page)).slides[1].badges.find((b) => b.kind === 'arrow');
+  if (!(after.x < before.x - 50 && after.y > before.y + 50)) throw new Error(`no se movió: ${JSON.stringify(before)} → ${JSON.stringify(after)}`);
+  await page.screenshot({ path: 'e2e/__shots__/ui-flecha.png' });
+  // quitar solo esa flecha
+  await page.getByRole('button', { name: 'Quitar flecha' }).click();
+  await page.waitForTimeout(500);
+  if ((await storedCarousel(page)).slides[1].badges.some((b) => b.kind === 'arrow')) throw new Error('no se quitó la flecha');
+}
