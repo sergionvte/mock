@@ -180,3 +180,18 @@ export async function configurarMarcaDesdeInicioYEditor({ page, base }) {
   await page.getByRole('button', { name: 'Guardar' }).click();
   await page.getByText('Apps que uso').first().waitFor();
 }
+
+export async function elegirDatosDeLaFicha({ page, base }) {
+  await page.goto(base);
+  await page.getByRole('button', { name: 'Probar con un ejemplo' }).click();
+  await page.waitForSelector('canvas.preview');
+  await page.getByRole('tab', { name: 'Estilo' }).click();
+  await page.getByRole('button', { name: /Ficha/ }).click();
+  await page.getByRole('button', { name: 'Precio', exact: true }).click();
+  await page.getByRole('button', { name: 'Valoración', exact: true }).click();
+  await page.getByRole('button', { name: 'Desarrollador', exact: true }).click();
+  await page.waitForTimeout(500);
+  const c = await storedCarousel(page);
+  if (JSON.stringify(c.fichaFields) !== JSON.stringify(['category', 'minIOS', 'developer'])) throw new Error('campos: ' + JSON.stringify(c.fichaFields));
+  if ((await page.getByRole('button', { name: 'Precio', exact: true }).getAttribute('aria-pressed')) !== 'false') throw new Error('Precio debería verse apagado');
+}

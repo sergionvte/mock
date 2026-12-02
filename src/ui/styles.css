@@ -156,6 +156,7 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--a
 .chip { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-weight: 500; }
 .chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .chip:disabled { opacity: .4; cursor: default; }
+.chip.empty { border-style: dashed; }
 .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .seg.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .seg-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; text-align: left; min-width: 0; }

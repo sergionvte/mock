@@ -4,6 +4,11 @@ import { FONTS } from './fonts';
 import { text, appIcon, pills } from './draw';
 import type { Rect } from './layout';
 import { canvasMeasure, fitText } from './text';
+import { fichaItems, gridShape } from './fichaData';
+import { phoneHeight } from './phone';
+import { MARGIN } from './layout';
+
+const phoneWidthFor = (h: number) => h / phoneHeight(1);
 
 export const FICHA = { bg: '#ECEEF1', ink: '#111418', muted: '#5B616B', fallbackAccent: '#3B5BFF' };
 
@@ -33,8 +38,17 @@ export function drawFicha(s: SlideCtx) {
     appIcon(ctx, L.icon, s.assets.icon, accent, c.app.name, FONTS.sans);
     const t = text(ctx, c.app.name, L.title, { font: sans(700), color: FICHA.ink }, { max: L.title.h * 0.8, min: 40, lineHeight: 1.0, maxLines: 2 }, 'middle');
     if (t.overflow) s.overflow.push('nombre de la app');
-    dataGrid(s, slide?.title ?? '');
-    if (L.rule2) rule(ctx, L.rule2);
+    const bottom = dataGrid(s, slide?.title ?? '');
+    if (L.rule2) {
+      // una columna (9:16, 3:4): la regla sube con el contenido y el teléfono crece hacia arriba
+      const ruleY = Math.min(L.rule2.y, Math.max(bottom + 30, L.title.y + L.title.h + 30));
+      rule(ctx, { ...L.rule2, y: ruleY });
+      const gap = L.phone.y - L.rule2.y;
+      const top = ruleY + gap;
+      const end = L.phone.y + phoneHeight(L.phone.w);
+      const w = Math.min(W - 2 * MARGIN, phoneWidthFor(end - top));
+      s.L = { ...L, rule2: { ...L.rule2, y: ruleY }, phone: { x: (W - w) / 2, y: top, w, h: 0 } };
+    }
     pl = placePhone(s, { color: 'rgba(17,20,24,0.18)', blur: 50, offsetY: 24 });
   } else {
     const hasBody = !!slide?.body?.trim();
@@ -60,32 +74,34 @@ function rule(ctx: CanvasRenderingContext2D, r: Rect) {
   ctx.fillRect(r.x, r.y, r.w, r.h);
 }
 
-function dataGrid(s: SlideCtx, phrase: string) {
+/** Frase + cuadrícula de datos. Devuelve la y donde termina lo dibujado. */
+function dataGrid(s: SlideCtx, phrase: string): number {
   const { ctx, c, L } = s;
   let box = L.data;
+  let bottom = L.title.y + L.title.h;
   if (phrase.trim()) {
     const ph: Rect = { ...box, h: Math.min(110, box.h * 0.3) };
     const r = text(ctx, phrase, ph, { font: sans(600), color: FICHA.ink }, { max: 44, min: 26, lineHeight: 1.15, maxLines: 2 });
     if (r.overflow) s.overflow.push('frase de portada');
+    bottom = ph.y + r.lines.length * r.size * 1.15;
     box = { ...box, y: box.y + ph.h + 20, h: box.h - ph.h - 20 };
   }
-  const items: [string, string][] = [];
-  if (c.app.category) items.push(['Categoría', c.app.category]);
-  if (c.app.price) items.push(['Precio', c.app.price]);
-  if (c.app.rating !== undefined) items.push(['Valoración', `★ ${c.app.rating.toFixed(1)}`]);
-  if (c.app.minIOS) items.push(['Requiere', `iOS ${c.app.minIOS.replace(/\.0$/, '')}+`]);
-  if (c.app.developer && items.length < 4) items.push(['Desarrollador', c.app.developer]);
-  if (!items.length) return;
-  const cols = box.w > 600 ? 2 : 1;
-  const rows = Math.ceil(items.length / cols);
+  const items = fichaItems(c.app, c.fichaFields);
+  const { cols, rows } = gridShape(items.length, box.w > 600, Math.floor(box.h / 52));
+  if (!items.length) return bottom;
   const rowH = Math.min(box.h / rows, 120);
   const colW = box.w / cols;
+  const cell = (i: number) => ({ x: box.x + (i % cols) * colW, y: box.y + Math.floor(i / cols) * rowH });
+  // mismo tamaño de valor para todos, el que quepa en la celda más justa
+  const measure = canvasMeasure(ctx, mono(500));
+  const size = Math.min(...items.map(([, v]) => fitText(measure, v, { w: colW - 24, h: rowH * 0.46 }, { max: 44, min: 20, lineHeight: 1.1, maxLines: 1 }).size));
   items.forEach(([label, value], i) => {
-    const x = box.x + (i % cols) * colW;
-    const y = box.y + Math.floor(i / cols) * rowH;
+    const { x, y } = cell(i);
     text(ctx, label.toUpperCase(), { x, y, w: colW - 24, h: rowH * 0.34 }, { font: mono(400), color: FICHA.muted }, { max: 26, min: 16, lineHeight: 1.1, maxLines: 1 });
-    text(ctx, value, { x, y: y + rowH * 0.36, w: colW - 24, h: rowH * 0.46 }, { font: mono(500), color: FICHA.ink }, { max: 44, min: 20, lineHeight: 1.1, maxLines: 1 });
+    const r = text(ctx, value, { x, y: y + rowH * 0.36, w: colW - 24, h: rowH * 0.46 }, { font: mono(500), color: FICHA.ink }, { max: size, min: Math.min(size, 20), lineHeight: 1.1, maxLines: 1 });
+    if (r.overflow) s.overflow.push(label.toLowerCase());
   });
+  return box.y + rows * rowH - rowH * 0.15;
 }
 
 function annotations(s: SlideCtx, pl: NonNullable<ReturnType<typeof placePhone>>, accent: string) {

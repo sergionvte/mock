@@ -23,7 +23,13 @@ En 4:5 y 1:1 la portada pasa a dos columnas. Las cajas están en `src/render/lay
 
 ## B · Ficha
 - Fondo neutro #ECEEF1 con tinta #111418; Instrument Sans + IBM Plex Mono.
-- Portada: serie · Nº · regla · ícono + nombre · frase · datos (Categoría, Precio, Valoración, Requiere iOS, o Desarrollador si falta algo) · teléfono.
+- Portada: serie · Nº · regla · ícono + nombre · frase · datos · teléfono.
+- Datos: el usuario elige cuáles mostrar en Estilo → Datos en la ficha (`Carousel.fichaFields`; por defecto Categoría, Precio, Valoración y Requiere iOS; Desarrollador apagado). Un dato elegido pero vacío no se dibuja.
+  - Columna ancha (9:16, 3:4): 1–3 datos en una fila, 4 en 2×2 y 5 en 3+2.
+  - Columna angosta (4:5, 1:1): uno por fila; si no caben, dos columnas.
+  - Todos los valores usan el mismo tamaño de letra.
+  - En 9:16 y 3:4, con menos datos la regla sube y el teléfono crece para llenar el espacio.
+  - Lógica en `src/render/fichaData.ts` (tests en `tests/ficha.test.ts`).
 - Interior: `Nº · APP` · título · texto · pastillas recuadradas · teléfono a la izquierda y hasta 3 anotaciones con punto, guía y número.
 - Los datos vacíos se ocultan.
 

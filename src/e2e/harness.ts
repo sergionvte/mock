@@ -35,6 +35,26 @@ function sample(w: number, h: number, hue = 225): HTMLCanvasElement {
 }
 
 const api = {
+  async renderFichaVariants(): Promise<string[]> {
+    await ensureFonts();
+    const icon = sampleIcon();
+    const assets = { screenshots: new Map<string, any>([['shot', sampleScreenshot()], ['land', sampleScreenshot(2556, 1179)]]), icon, iconColor: '#3B5BFF' };
+    const sets: any[] = [[], ['price'], ['category', 'price'], ['category', 'price', 'rating'], undefined, ['category', 'price', 'rating', 'minIOS', 'developer']];
+    const out = document.getElementById('out')!;
+    out.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;padding:12px;align-items:flex-start';
+    const overflow: string[] = [];
+    for (const f of ['9:16', '3:4', '4:5', '1:1'] as Format[]) for (const fields of sets) {
+      const c = sampleCarousel('ficha', f);
+      c.fichaFields = fields;
+      const cv = document.createElement('canvas');
+      const { w, h } = FORMAT_SIZE[f];
+      cv.width = w; cv.height = h; cv.style.width = '200px';
+      const r = renderSlide(cv.getContext('2d')!, c, defaultBrand(), 0, assets);
+      if (r.overflow.length) overflow.push(`${f} ${JSON.stringify(fields)}: ${r.overflow.join(',')}`);
+      out.appendChild(cv);
+    }
+    return overflow;
+  },
   async exportOne(): Promise<{ type: string; w: number; h: number; name: string }> {
     const c = sampleCarousel('campo', '9:16');
     const assets = { screenshots: new Map<string, any>([['shot', sampleScreenshot()], ['land', sampleScreenshot(2556, 1179)]]) };

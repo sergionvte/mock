@@ -76,7 +76,7 @@ export function TextPanel({ c, slide, index, setSlide, placing, setPlacing }: Pr
           <button class={'chip' + (placing === 'arrow' ? ' on' : '')} onClick={() => setPlacing(placing === 'arrow' ? null : 'arrow')}>↙ Flecha</button>
           <button class={'chip' + (placing === 'circle' ? ' on' : '')} onClick={() => setPlacing(placing === 'circle' ? null : 'circle')}>◯ Círculo</button>
         </div>
-        {c.template === 'ficha' && index === 0 && (has('rating') || has('price')) && <small class="muted">En la portada de Ficha la valoración y el precio ya salen en la ficha.</small>}
+        {c.template === 'ficha' && index === 0 && (has('rating') || has('price')) && <small class="muted">En la portada de Ficha estas etiquetas no se dibujan: valoración y precio se eligen en Estilo → Datos en la ficha.</small>}
         {(c.app.rating === undefined || !c.app.price) && <small class="muted">Valoración y precio se activan cuando la app tiene esos datos (pestaña App).</small>}
         {marks.length > 0 && (
           <div class="marks">

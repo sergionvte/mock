@@ -35,6 +35,10 @@ export interface Slide {
   badges: Badge[];
 }
 
+export type FichaField = 'category' | 'price' | 'rating' | 'minIOS' | 'developer';
+export const FICHA_FIELDS: FichaField[] = ['category', 'price', 'rating', 'minIOS', 'developer'];
+export const DEFAULT_FICHA_FIELDS: FichaField[] = ['category', 'price', 'rating', 'minIOS'];
+
 export interface Carousel {
   id: string;
   number: number;
@@ -42,6 +46,8 @@ export interface Carousel {
   format: Format;
   frameColor: FrameColor;
   background: { mode: 'auto' | 'manual'; color: string };
+  /** Datos visibles en la portada de Ficha, en orden. Sin definir = DEFAULT_FICHA_FIELDS */
+  fichaFields?: FichaField[];
   app: AppInfo;
   slides: Slide[];
   createdAt: number;

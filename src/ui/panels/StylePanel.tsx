@@ -1,4 +1,5 @@
-import type { Brand, Carousel, Format, FrameColor, Template } from '../../model/defaults';
+import { DEFAULT_FICHA_FIELDS, FICHA_FIELDS, type Brand, type Carousel, type FichaField, type Format, type FrameColor, type Template } from '../../model/defaults';
+import { FICHA_LABELS, fichaValue } from '../../render/fichaData';
 import { IPHONE16 } from '../../device/iphone16';
 import { campoTheme } from '../../render/color';
 
@@ -76,7 +77,29 @@ export function StylePanel({ c, brand, set, iconColor, onSettings }: { c: Carous
           <small class="muted">Auto toma el color del ícono de la app.</small>
         </div>
       ) : (
-        <small class="muted">Ficha usa fondo neutro; el color del ícono tiñe los puntos de las anotaciones.</small>
+        <>
+          <div class="field">
+            <span>Datos en la ficha</span>
+            <div class="chips">
+              {FICHA_FIELDS.map((f) => {
+                const on = (c.fichaFields ?? DEFAULT_FICHA_FIELDS).includes(f);
+                const has = !!fichaValue(c.app, f);
+                return (
+                  <button class={'chip' + (on ? ' on' : '') + (has ? '' : ' empty')} aria-pressed={on} title={has ? '' : 'Sin dato: llénalo en la pestaña App'}
+                    onClick={() => {
+                      const cur = new Set<FichaField>(c.fichaFields ?? DEFAULT_FICHA_FIELDS);
+                      if (on) cur.delete(f); else cur.add(f);
+                      set({ fichaFields: FICHA_FIELDS.filter((x) => cur.has(x)) });
+                    }}>
+                    {f === 'minIOS' ? 'Requiere iOS' : FICHA_LABELS[f]}
+                  </button>
+                );
+              })}
+            </div>
+            <small class="muted">Se ven en la portada. Los que no tienen dato no aparecen aunque estén prendidos; llénalos en la pestaña App.</small>
+          </div>
+          <small class="muted">Ficha usa fondo neutro; el color del ícono tiñe los puntos de las anotaciones.</small>
+        </>
       )}
     </div>
   );
