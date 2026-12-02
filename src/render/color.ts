@@ -76,3 +76,11 @@ export function campoTheme(hex: string | null): { bg: string; ink: string; accen
   }
   return { bg, ink, accent: hex.toUpperCase() };
 }
+
+/** Tema a partir de un fondo elegido a mano: tinta oscura del mismo tono o blanca, la que contraste más. */
+export function themeFromBg(bg: string): { bg: string; ink: string; accent: string } {
+  const { h, s } = hexToHsl(bg);
+  let ink = hslToHex({ h, s: Math.min(0.75, s), l: 0.14 });
+  if (contrast(bg, ink) < 4.5) ink = contrast(bg, '#FFFFFF') >= contrast(bg, '#0B0B0C') ? '#FFFFFF' : '#0B0B0C';
+  return { bg: bg.toUpperCase(), ink, accent: bg.toUpperCase() };
+}

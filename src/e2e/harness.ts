@@ -1,6 +1,24 @@
 // Página de pruebas (solo desarrollo): expone helpers para Playwright.
 import { screenPathD } from '../device/iphone16';
 import { drawPhone } from '../render/phone';
+import { renderSlide } from '../render/render';
+import { ensureFonts } from '../render/fonts';
+import { dominantColor } from '../render/color';
+import { defaultBrand, newCarousel, newSlide, FORMAT_SIZE, type Format, type Template, type Carousel } from '../model/defaults';
+import { sampleScreenshot, sampleIcon } from './sample';
+
+export function sampleCarousel(template: Template, format: Format): Carousel {
+  const { carousel: c } = newCarousel({ ...defaultBrand(), nextNumber: 14 }, { template, format, frameColor: template === 'campo' ? 'ultramarine' : 'black' });
+  c.app = { name: 'Tiempo', developer: 'Tiempo Labs', category: 'Productividad', price: 'Gratis', rating: 4.8, minIOS: '17.0', source: 'manual' };
+  const s0 = newSlide('shot'); s0.title = 'El planner que por fin uso todos los días.'; s0.badges = [{ kind: 'rating' }, { kind: 'price' }];
+  const s1 = newSlide('shot'); s1.title = 'Arrastras tareas directo a tu día.'; s1.body = 'Sin cambiar de vista ni abrir el calendario.';
+  s1.annotations = [{ x: 700, y: 860, label: 'Bloques de color por tipo de tarea' }, { x: 1020, y: 2190, label: 'Agregar sin salir de la vista' }];
+  s1.badges = [{ kind: 'circle', x: 600, y: 1100 }];
+  c.slides = [s0, s1, newSlide('land')];
+  c.slides[2].title = 'También en horizontal.';
+  return c;
+}
+
 
 function sample(w: number, h: number, hue = 225): HTMLCanvasElement {
   const c = document.createElement('canvas');
@@ -15,6 +33,31 @@ function sample(w: number, h: number, hue = 225): HTMLCanvasElement {
 }
 
 const api = {
+  async renderAll(): Promise<void> {
+    await ensureFonts();
+    const icon = sampleIcon();
+    const ic = icon.getContext('2d')!;
+    const small = document.createElement('canvas'); small.width = small.height = 64;
+    small.getContext('2d')!.drawImage(icon, 0, 0, 64, 64);
+    const iconColor = dominantColor(small.getContext('2d')!.getImageData(0, 0, 64, 64).data);
+    void ic;
+    const assets = { screenshots: new Map<string, any>([['shot', sampleScreenshot()], ['land', sampleScreenshot(2556, 1179)]]), icon, iconColor };
+    const out = document.getElementById('out')!;
+    out.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;padding:12px;align-items:flex-start';
+    for (const t of ['campo', 'ficha'] as Template[]) for (const f of ['9:16', '4:5', '3:4', '1:1'] as Format[]) {
+      const c = sampleCarousel(t, f);
+      for (let i = 0; i < c.slides.length; i++) {
+        const cv = document.createElement('canvas');
+        const { w, h } = FORMAT_SIZE[f];
+        cv.width = w; cv.height = h;
+        cv.style.width = '270px';
+        cv.dataset.name = `${t}-${f.replace(':', 'x')}-${i}`;
+        const r = renderSlide(cv.getContext('2d')!, c, defaultBrand(), i, assets);
+        if (r.overflow.length) console.warn(cv.dataset.name, r.overflow.join(','));
+        out.appendChild(cv);
+      }
+    }
+  },
   cornerProfile(rows: number[]): Record<number, number> {
     const c = new OffscreenCanvas(400, 200);
     const x = c.getContext('2d')!;
