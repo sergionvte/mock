@@ -34,6 +34,9 @@ tags: [mock, adr]
 - Inicio carga solo la portada de cada carrusel, reducida a 360 px, para no agotar la memoria de Safari.
 - Guardado automático con 350 ms de retraso, más guardado inmediato al ocultar la app.
 
+- Reordenar: arrastrar miniaturas; en táctil, pulsación larga (350 ms) para no romper el scroll de la tira.
+- Nº editable por carrusel; el contador de la marca solo avanza (`applyNumber`), nunca retrocede.
+
 ## Pendientes conocidos
 - Las anotaciones no se dibujan si la captura es horizontal (Ficha), y la UI no avisa.
 - La caché de imágenes del editor no se vacía hasta recargar.

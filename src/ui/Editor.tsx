@@ -1,6 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { MAX_ANNOTATIONS, MAX_SLIDES, type Brand, type Carousel, type Slide } from '../model/defaults';
-import { newSlide } from '../model/defaults';
+import { moveItem, newSlide } from '../model/defaults';
+import { SlideStrip } from './SlideStrip';
 import { putBlob } from '../storage/db';
 import { canShareFiles, downloadZip, isTouch, renderFiles, shareFiles } from '../export/export';
 import { IPHONE16 } from '../device/iphone16';
@@ -15,10 +16,10 @@ import { IconBack, IconLeft, IconPlus, IconRight, IconShare, IconTrash, IconWarn
 export type Placing = null | 'annotation' | 'arrow' | 'circle';
 type Tab = 'texto' | 'estilo' | 'app';
 
-interface Props { c: Carousel; brand: Brand; onChange(c: Carousel): void; onBack(): void; onDelete(): void; onSettings(): void }
+interface Props { c: Carousel; brand: Brand; list: Carousel[]; onChange(c: Carousel): void; onBrand(b: Brand): void; onBack(): void; onDelete(): void; onSettings(): void }
 
 
-export function Editor({ c, brand, onChange, onBack, onDelete, onSettings }: Props) {
+export function Editor({ c, brand, list, onChange, onBrand, onBack, onDelete, onSettings }: Props) {
   const assets = useAssets(c);
   const [sel, setSel] = useState(0);
   const [tab, setTab] = useState<Tab>('texto');
@@ -52,9 +53,7 @@ export function Editor({ c, brand, onChange, onBack, onDelete, onSettings }: Pro
   const move = (dir: -1 | 1) => {
     const j = i + dir;
     if (j < 0 || j >= c.slides.length) return;
-    const s = [...c.slides];
-    [s[i], s[j]] = [s[j], s[i]];
-    set({ slides: s });
+    set({ slides: moveItem(c.slides, i, j) });
     setSel(j);
   };
 
@@ -169,18 +168,15 @@ export function Editor({ c, brand, onChange, onBack, onDelete, onSettings }: Pro
       </header>
 
       <div class="editor-body">
-        <aside class="strip" aria-label="Slides">
-          {c.slides.map((s, k) => (
-            <button key={s.id} class={'thumb' + (k === i ? ' on' : '')} onClick={() => { setSel(k); setPlacing(null); }} aria-label={`Slide ${k + 1}`}>
-              {!assets.loading && <SlideCanvas c={c} brand={brand} index={k} assets={assets} scale={0.16} />}
-              <span class="thumb-n">{k === 0 ? 'Portada' : k + 1}</span>
-            </button>
-          ))}
+        <SlideStrip slides={c.slides} selected={i}
+          onSelect={(k) => { setSel(k); setPlacing(null); }}
+          onMove={(from, to) => { set({ slides: moveItem(c.slides, from, to) }); setSel(to); }}
+          thumb={(k) => !assets.loading && <SlideCanvas c={c} brand={brand} index={k} assets={assets} scale={0.16} />}>
           {c.slides.length < MAX_SLIDES && (
             <button class="thumb add" onClick={() => addRef.current?.click()} aria-label="Agregar slides"><IconPlus /><span class="small">Agregar</span></button>
           )}
           <input ref={addRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addSlides((e.target as HTMLInputElement).files); (e.target as HTMLInputElement).value = ''; }} />
-        </aside>
+        </SlideStrip>
 
         <section class="stage">
           <div class={'stage-canvas' + (placing ? ' placing' : '')}>
@@ -191,9 +187,9 @@ export function Editor({ c, brand, onChange, onBack, onDelete, onSettings }: Pro
             )}
           </div>
           <div class="stage-tools">
-            <button class="btn ghost icon" onClick={() => move(-1)} disabled={i === 0} aria-label="Mover a la izquierda"><IconLeft /></button>
+            <button class="btn ghost icon" onClick={() => move(-1)} disabled={i === 0} aria-label="Mover a la izquierda" title="Mover antes"><IconLeft /></button>
             <span class="muted small">{i + 1} / {c.slides.length}</span>
-            <button class="btn ghost icon" onClick={() => move(1)} disabled={i === c.slides.length - 1} aria-label="Mover a la derecha"><IconRight /></button>
+            <button class="btn ghost icon" onClick={() => move(1)} disabled={i === c.slides.length - 1} aria-label="Mover a la derecha" title="Mover después"><IconRight /></button>
             <button class="btn ghost icon" onClick={removeSlide} disabled={c.slides.length <= 1} aria-label="Quitar esta slide"><IconTrash /></button>
           </div>
           {placing && <p class="hint">Toca la captura donde quieres {placing === 'annotation' ? 'la anotación' : placing === 'arrow' ? 'que apunte la flecha' : 'el círculo'}. <button class="link" onClick={() => setPlacing(null)}>Cancelar</button></p>}
@@ -215,7 +211,7 @@ export function Editor({ c, brand, onChange, onBack, onDelete, onSettings }: Pro
           </div>
           <div class="panel-body">
             {tab === 'texto' && slide && <TextPanel c={c} slide={slide} index={i} setSlide={setSlide} placing={placing} setPlacing={setPlacing} />}
-            {tab === 'estilo' && <StylePanel c={c} brand={brand} set={set} iconColor={assets.iconColor ?? null} onSettings={onSettings} />}
+            {tab === 'estilo' && <StylePanel c={c} brand={brand} list={list} set={set} onBrand={onBrand} iconColor={assets.iconColor ?? null} onSettings={onSettings} />}
             {tab === 'app' && <AppPanel c={c} brand={brand} set={set} />}
             <div class="danger-zone">
               {confirmDel ? (

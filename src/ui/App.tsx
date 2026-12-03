@@ -96,7 +96,7 @@ export function App() {
       )}
       {view.name === 'new' && <NewFlow brand={brand} onCancel={() => setView({ name: 'home' })} onDone={create} />}
       {view.name === 'editor' && current && (
-        <Editor c={current} brand={brand} onChange={change} onBack={() => setView({ name: 'home' })} onDelete={() => remove(current.id)} onSettings={() => setSettings(true)} />
+        <Editor c={current} brand={brand} list={list} onChange={change} onBrand={updateBrand} onBack={() => setView({ name: 'home' })} onDelete={() => remove(current.id)} onSettings={() => setSettings(true)} />
       )}
       {settings && <Settings brand={brand} onSave={(b) => { updateBrand(b); setSettings(false); }} onClose={() => setSettings(false)} />}
     </>

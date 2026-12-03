@@ -53,3 +53,22 @@ export function exportName(c: Carousel, index: number): string {
   const n = String(c.number).padStart(3, '0');
   return `${n}-${slug(c.app.name) || 'app'}-${String(index + 1).padStart(2, '0')}.png`;
 }
+
+/** Copia del arreglo con el elemento `from` movido a la posición `to` (acotada al rango). */
+export function moveItem<T>(arr: readonly T[], from: number, to: number): T[] {
+  const out = [...arr];
+  if (from < 0 || from >= out.length) return out;
+  const [it] = out.splice(from, 1);
+  out.splice(Math.max(0, Math.min(out.length, to)), 0, it);
+  return out;
+}
+
+/** Marca tras asignar el Nº `n` a un carrusel: el contador solo avanza, nunca retrocede. */
+export function applyNumber(brand: Brand, n: number): Brand {
+  return { ...brand, nextNumber: Math.max(brand.nextNumber, n + 1) };
+}
+
+/** Otro carrusel (distinto de `selfId`) que ya usa el Nº `n`. */
+export function numberTakenBy(list: Carousel[], selfId: string, n: number): Carousel | undefined {
+  return list.find((c) => c.id !== selfId && c.number === n);
+}

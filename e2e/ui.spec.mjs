@@ -195,3 +195,52 @@ export async function elegirDatosDeLaFicha({ page, base }) {
   if (JSON.stringify(c.fichaFields) !== JSON.stringify(['category', 'minIOS', 'developer'])) throw new Error('campos: ' + JSON.stringify(c.fichaFields));
   if ((await page.getByRole('button', { name: 'Precio', exact: true }).getAttribute('aria-pressed')) !== 'false') throw new Error('Precio debería verse apagado');
 }
+
+async function storedBrand(page) {
+  return page.evaluate(() => new Promise((res, rej) => {
+    const r = indexedDB.open('keyval-store');
+    r.onerror = rej;
+    r.onsuccess = () => {
+      const tx = r.result.transaction('keyval', 'readonly').objectStore('keyval').get('brand');
+      tx.onsuccess = () => res(tx.result);
+    };
+  }));
+}
+
+export async function reordenarArrastrando({ page, base }) {
+  await page.goto(base);
+  await page.getByRole('button', { name: 'Probar con un ejemplo' }).click();
+  await page.waitForSelector('canvas.preview');
+  await page.waitForTimeout(400);
+  const before = (await storedCarousel(page)).slides.map((s) => s.id);
+  const a = await page.getByRole('button', { name: 'Slide 2' }).boundingBox();
+  const b = await page.getByRole('button', { name: 'Slide 1' }).boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  const after = (await storedCarousel(page)).slides.map((s) => s.id);
+  if (JSON.stringify(after) !== JSON.stringify([before[1], before[0]])) throw new Error(`orden: ${before} → ${after}`);
+  // la que se movió queda seleccionada y ahora es la portada
+  if ((await page.locator('#f-cover').count()) !== 1) throw new Error('la slide movida debería ser la portada seleccionada');
+}
+
+export async function cambiarNumeroDePublicacion({ page, base }) {
+  await page.goto(base);
+  await page.getByRole('button', { name: 'Probar con un ejemplo' }).click();
+  await page.waitForSelector('canvas.preview');
+  await page.getByRole('tab', { name: 'Estilo' }).click();
+  await page.locator('#f-number').fill('20');
+  await page.locator('#f-number').press('Enter');
+  await page.locator('#f-number').blur();
+  await page.waitForTimeout(500);
+  if ((await storedCarousel(page)).number !== 20) throw new Error('número no guardado');
+  if ((await storedBrand(page)).nextNumber !== 21) throw new Error('contador: ' + (await storedBrand(page)).nextNumber);
+  await page.getByText('Nº 020').first().waitFor();
+  // bajar el número no hace retroceder el contador
+  await page.locator('#f-number').fill('3');
+  await page.locator('#f-number').blur();
+  await page.waitForTimeout(500);
+  if ((await storedBrand(page)).nextNumber !== 21) throw new Error('el contador retrocedió');
+}

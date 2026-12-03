@@ -16,6 +16,7 @@ graph TD
   App --> Settings[ui/Settings]
   Editor --> Panels[ui/panels: Texto · Estilo · App]
   Editor --> SlideCanvas[ui/SlideCanvas]
+  Editor --> SlideStrip[ui/SlideStrip]
   Home --> SlideCanvas
   Editor --> Export[export/export]
   NewFlow --> AppStore[appstore/search]

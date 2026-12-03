@@ -1,4 +1,4 @@
-import { DEFAULT_FICHA_FIELDS, FICHA_FIELDS, type Brand, type Carousel, type FichaField, type Format, type FrameColor, type Template } from '../../model/defaults';
+import { DEFAULT_FICHA_FIELDS, FICHA_FIELDS, applyNumber, numberTakenBy, type Brand, type Carousel, type FichaField, type Format, type FrameColor, type Template } from '../../model/defaults';
 import { FICHA_LABELS, fichaValue } from '../../render/fichaData';
 import { IPHONE16 } from '../../device/iphone16';
 import { campoTheme } from '../../render/color';
@@ -12,7 +12,8 @@ const FORMATS: [Format, string, string][] = [
 const FRAMES: [FrameColor, string][] = [['black', 'Negro'], ['white', 'Blanco'], ['pink', 'Rosa'], ['teal', 'Verde azulado'], ['ultramarine', 'Ultramar']];
 const SWATCHES = ['#DCE2FF', '#FFE3D6', '#DDF3E4', '#FBE7F3', '#FFF1C7', '#E6E8EC', '#111418'];
 
-export function StylePanel({ c, brand, set, iconColor, onSettings }: { c: Carousel; brand: Brand; set(p: Partial<Carousel>): void; iconColor: string | null; onSettings(): void }) {
+export function StylePanel({ c, brand, list, set, onBrand, iconColor, onSettings }: { c: Carousel; brand: Brand; list: Carousel[]; set(p: Partial<Carousel>): void; onBrand(b: Brand): void; iconColor: string | null; onSettings(): void }) {
+  const taken = numberTakenBy(list, c.id, c.number);
   const auto = campoTheme(iconColor).bg;
   return (
     <div class="stack">
@@ -21,12 +22,27 @@ export function StylePanel({ c, brand, set, iconColor, onSettings }: { c: Carous
         <div class="brand-row">
           <div class="brand-text">
             <strong>{brand.handle}</strong>
-            <small class="muted">{brand.seriesName} · Nº {String(c.number).padStart(3, '0')}</small>
+            <small class="muted">{brand.seriesName}</small>
           </div>
           <button class="btn small" onClick={onSettings} aria-label="Editar marca">Editar</button>
         </div>
         <small class="muted">Se aplica a todos tus carruseles.</small>
       </div>
+      <label class="field">
+        <span>Nº de esta publicación</span>
+        <input id="f-number" type="number" inputMode="numeric" min={1} value={c.number}
+          onChange={(e) => {
+            const n = parseInt((e.target as HTMLInputElement).value, 10);
+            if (!Number.isFinite(n) || n < 1) { (e.target as HTMLInputElement).value = String(c.number); return; }
+            set({ number: n });
+            onBrand(applyNumber(brand, n));
+          }} />
+        {taken ? (
+          <small class="warn">El Nº {String(c.number).padStart(3, '0')} ya lo usa «{taken.app.name || 'otro carrusel'}».</small>
+        ) : (
+          <small class="muted">El siguiente carrusel nuevo será el Nº {String(Math.max(brand.nextNumber, c.number + 1)).padStart(3, '0')}.</small>
+        )}
+      </label>
       <div class="field">
         <span>Plantilla</span>
         <div class="seg">
