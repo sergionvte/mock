@@ -18,6 +18,9 @@ export function sampleCarousel(template: Template, format: Format): Carousel {
   c.slides = [s0, s1, newSlide('land')];
   c.slides[2].title = 'También en horizontal.';
   c.slides[2].badges = [{ kind: 'arrow', x: 1300, y: 600 }];
+  const s3 = newSlide('shot'); s3.title = 'Centrado, sin anotaciones.'; s3.centerPhone = true;
+  s3.badges = [{ kind: 'arrow', x: 1020, y: 2190, label: 'Agregar tarea' }];
+  c.slides.push(s3);
   return c;
 }
 

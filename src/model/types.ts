@@ -33,6 +33,8 @@ export interface Slide {
   body?: string;
   annotations: Annotation[];
   badges: Badge[];
+  /** Ficha (interiores): centrar el teléfono cuando no hay anotaciones */
+  centerPhone?: boolean;
 }
 
 export type FichaField = 'category' | 'price' | 'rating' | 'minIOS' | 'developer';

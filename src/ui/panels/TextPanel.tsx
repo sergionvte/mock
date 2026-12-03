@@ -1,6 +1,7 @@
 import { useRef } from 'preact/hooks';
 import { MAX_ANNOTATIONS, type Badge, type Carousel, type Slide } from '../../model/defaults';
 import { putBlob } from '../../storage/db';
+import { canCenterPhone } from '../../render/fichaData';
 import type { Placing } from '../Editor';
 import { IconImage, IconTrash } from '../icons';
 
@@ -47,6 +48,19 @@ export function TextPanel({ c, slide, index, setSlide, placing, setPlacing }: Pr
         }} />
         <button class="btn" onClick={() => fileRef.current?.click()}><IconImage size={18} /> {slide.screenshotId ? 'Cambiar captura' : 'Subir captura'}</button>
       </div>
+
+      {c.template === 'ficha' && !cover && (
+        <div class="field">
+          <span>Teléfono</span>
+          <div class="seg">
+            <button class={'seg-btn' + (!slide.centerPhone || !canCenterPhone(slide) ? ' on' : '')} aria-pressed={!slide.centerPhone || !canCenterPhone(slide)}
+              onClick={() => setSlide({ centerPhone: false })}><strong>A la izquierda</strong></button>
+            <button class={'seg-btn' + (slide.centerPhone && canCenterPhone(slide) ? ' on' : '')} aria-pressed={!!slide.centerPhone && canCenterPhone(slide)}
+              disabled={!canCenterPhone(slide)} onClick={() => setSlide({ centerPhone: true })}><strong>Centrado</strong></button>
+          </div>
+          {!canCenterPhone(slide) && <small class="muted">Para centrarlo, quita las anotaciones de esta slide: van a un costado del teléfono.</small>}
+        </div>
+      )}
 
       {!cover && (
         <div class="field">

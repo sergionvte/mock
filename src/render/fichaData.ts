@@ -1,4 +1,5 @@
-import { DEFAULT_FICHA_FIELDS, FICHA_FIELDS, type AppInfo, type FichaField } from '../model/types';
+import { DEFAULT_FICHA_FIELDS, FICHA_FIELDS, type AppInfo, type FichaField, type Slide } from '../model/types';
+import type { Layout, Rect } from './layout';
 
 export const FICHA_LABELS: Record<FichaField, string> = {
   category: 'Categoría', price: 'Precio', rating: 'Valoración', minIOS: 'Requiere', developer: 'Desarrollador',
@@ -32,4 +33,13 @@ export function gridShape(n: number, wide: boolean, maxRows = Infinity): { cols:
   if (!wide) return n <= maxRows ? { cols: 1, rows: n } : { cols: 2, rows: Math.ceil(n / 2) };
   const cols = n <= 3 ? n : n === 4 ? 2 : 3;
   return { cols, rows: Math.ceil(n / cols) };
+}
+
+/** Se puede centrar el teléfono solo si la slide no tiene anotaciones (las notas van a un costado). */
+export const canCenterPhone = (s: Pick<Slide, 'annotations'>) => s.annotations.length === 0;
+
+/** Caja del teléfono en interiores de Ficha: a la izquierda (layout) o centrada si se pidió y se puede. */
+export function fichaDetailPhone(L: Layout, W: number, s: Pick<Slide, 'annotations' | 'centerPhone'>): Rect {
+  if (!s.centerPhone || !canCenterPhone(s)) return L.phone;
+  return { ...L.phone, x: (W - L.phone.w) / 2 };
 }

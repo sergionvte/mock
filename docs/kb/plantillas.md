@@ -31,6 +31,7 @@ En 4:5 y 1:1 la portada pasa a dos columnas. Las cajas están en `src/render/lay
   - En 9:16 y 3:4, con menos datos la regla sube y el teléfono crece para llenar el espacio.
   - Lógica en `src/render/fichaData.ts` (tests en `tests/ficha.test.ts`).
 - Interior: `Nº · APP` · título · texto · pastillas recuadradas · teléfono a la izquierda y hasta 3 anotaciones con punto, guía y número.
+- Por slide se puede **centrar el teléfono** (`Slide.centerPhone`), solo si la slide no tiene anotaciones. Si después se agregan, vuelve a la izquierda. Lógica: `fichaDetailPhone` en `src/render/fichaData.ts`.
 - Los datos vacíos se ocultan.
 
 ## Elementos

@@ -244,3 +244,21 @@ export async function cambiarNumeroDePublicacion({ page, base }) {
   await page.waitForTimeout(500);
   if ((await storedBrand(page)).nextNumber !== 21) throw new Error('el contador retrocedió');
 }
+
+export async function centrarTelefonoEnFicha({ page, base }) {
+  await page.goto(base);
+  await page.getByRole('button', { name: 'Probar con un ejemplo' }).click();
+  await page.waitForSelector('canvas.preview');
+  await page.getByRole('tab', { name: 'Estilo' }).click();
+  await page.getByRole('button', { name: /Ficha/ }).click();
+  await page.getByRole('tab', { name: 'Contenido' }).click();
+  await page.getByRole('button', { name: 'Slide 2' }).click();
+  const centrado = page.getByRole('button', { name: 'Centrado', exact: true });
+  if (!(await centrado.isDisabled())) throw new Error('con anotaciones, Centrado debe estar bloqueado');
+  await page.getByRole('button', { name: 'Quitar anotación' }).click();
+  await centrado.click();
+  await page.waitForTimeout(500);
+  const c = await storedCarousel(page);
+  if (c.slides[1].centerPhone !== true) throw new Error('no se guardó centerPhone');
+  if ((await centrado.getAttribute('aria-pressed')) !== 'true') throw new Error('Centrado debería verse activo');
+}

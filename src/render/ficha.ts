@@ -4,7 +4,7 @@ import { FONTS } from './fonts';
 import { text, appIcon, pills } from './draw';
 import type { Rect } from './layout';
 import { canvasMeasure, fitText } from './text';
-import { fichaItems, gridShape } from './fichaData';
+import { fichaDetailPhone, fichaItems, gridShape } from './fichaData';
 import { phoneHeight } from './phone';
 import { MARGIN } from './layout';
 
@@ -62,6 +62,7 @@ export function drawFicha(s: SlideCtx) {
     }
     const labels = badgeLabels(s, (r) => `★ ${r.toFixed(1)}`);
     if (labels.length) pills(ctx, labels, L.badges, { font: `500 ${L.badges.h * 0.46}px ${FONTS.mono}`, fg: FICHA.ink, bg: 'transparent', radius: 4, border: FICHA.ink });
+    s.L = { ...L, phone: fichaDetailPhone(L, W, slide ?? { annotations: [] }) };
     pl = placePhone(s, { color: 'rgba(17,20,24,0.18)', blur: 50, offsetY: 24 }, { x: L.phone.x, w: W - 2 * L.phone.x });
     if (!pl.landscape) annotations(s, pl, accent);
   }
