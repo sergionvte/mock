@@ -31,13 +31,14 @@ En 4:5 y 1:1 la portada pasa a dos columnas. Las cajas están en `src/render/lay
   - En 9:16 y 3:4, con menos datos la regla sube y el teléfono crece para llenar el espacio.
   - Lógica en `src/render/fichaData.ts` (tests en `tests/ficha.test.ts`).
 - Interior: `Nº · APP` · título · texto · pastillas recuadradas · teléfono a la izquierda y hasta 3 anotaciones con punto, guía y número.
-- Por slide se puede **centrar el teléfono** (`Slide.centerPhone`), solo si la slide no tiene anotaciones. Si después se agregan, vuelve a la izquierda. Lógica: `fichaDetailPhone` en `src/render/fichaData.ts`.
+- Por slide se puede **centrar el teléfono** (`Slide.centerPhone`), solo si la slide no tiene anotaciones. Centrado crece hasta el margen inferior para aprovechar el espacio. Si después se agregan, vuelve a la izquierda. Lógica: `fichaDetailPhone` en `src/render/fichaData.ts`.
 - Los datos vacíos se ocultan.
 
 ## Elementos
 - Valoración y precio: solo si hay dato. Apagados por defecto.
 - Flecha y círculo: se colocan tocando la captura, se **arrastran** para moverlos y cada uno puede llevar **texto** (`Mark.label`).
   - Si hay columna libre junto al teléfono (≥220 px, p. ej. Ficha), el texto va ahí, a la altura libre más cercana al punto, sin pisar títulos ni notas.
+  - Si hay espacio a ambos lados, va del lado más cercano al punto.
   - Si no, va como etiqueta (pastilla) junto al punto, hacia el lado con más espacio y sin taparlo.
   - La flecha sale del texto y apunta al punto; sin texto, llega desde el lado con más espacio. El círculo lleva una guía al texto.
   - Lógica en `src/render/marks.ts` (probada en `tests/marks.test.ts`).

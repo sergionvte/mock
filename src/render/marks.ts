@@ -9,11 +9,12 @@ const OFF_X = 60, OFF_Y = 120; // distancia de la etiqueta al punto en modo "pil
 
 /** ¿Dónde cabe el texto de una flecha/círculo? En la columna libre junto al teléfono, o como etiqueta junto al punto. */
 export function markSlot(p: Pt, phone: Rect, W: number, _H: number, M: number): Slot {
-  void p;
   const left = phone.x - M - GAP;
   const right = W - (phone.x + phone.w) - M - GAP;
   if (Math.max(left, right) >= MIN_SIDE) {
-    return right >= left
+    // si caben ambos, el lado más cercano al punto (la flecha no cruza la pantalla)
+    const useRight = left < MIN_SIDE ? true : right < MIN_SIDE ? false : p.x >= phone.x + phone.w / 2;
+    return useRight
       ? { mode: 'side', side: 'right', x: phone.x + phone.w + GAP, w: right }
       : { mode: 'side', side: 'left', x: M, w: left };
   }

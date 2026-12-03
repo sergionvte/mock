@@ -57,4 +57,12 @@ describe('texto de flechas y círculos', () => {
     const wall: Rect = { x: 600, y: 0, w: 480, h: H };
     expect(placeLabel(p, slot, { w: 300, h: 90 }, [wall], W, H, M)).toBeNull();
   });
+
+  it('con espacio a ambos lados, el texto va del lado más cercano al punto', () => {
+    const centered: Rect = { x: 290, y: 400, w: 500, h: 1012 };
+    const r = markSlot({ x: 720, y: 1300 }, centered, W, H, M);
+    expect(r.mode === 'side' && r.side).toBe('right');
+    const l = markSlot({ x: 330, y: 1300 }, centered, W, H, M);
+    expect(l.mode === 'side' && l.side).toBe('left');
+  });
 });
