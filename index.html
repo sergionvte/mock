@@ -2,7 +2,12 @@
 <html lang="es-MX">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <script>
+      // Sin zoom de página en móvil. iOS Safari ignora user-scalable=no, así que se cancela su gesto de pellizco
+      // (solo en pantallas táctiles: en Mac el pellizco del trackpad también dispara gesture*).
+      if (navigator.maxTouchPoints > 0) for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="theme-color" content="#16181D" />

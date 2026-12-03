@@ -193,3 +193,9 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--a
   .panel { border-left: 1px solid var(--line); overflow-y: auto; padding: 0 20px 40px; background: var(--bg); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Es una app, no un documento: sin selección de texto ni zoom por pellizco o doble toque en móvil.
+   Los campos de formulario siguen siendo editables y seleccionables. */
+html { touch-action: pan-x pan-y; }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select, [contenteditable] { -webkit-user-select: text; user-select: text; }
